@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cadastro de Ocorrências - 2025</title>
+
+  <!-- jsPDF para geração local de PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    /* ===== Reset/Base ===== */
+    * { box-sizing: border-box; margin:0; padding:0; }
+    html,body{height:100%}
+    body{
+      font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(135deg,#9fe7ff 0%, #b9f7c9 60%, #baf3ff 100%);
+      color:#fff; font-weight:800; padding:18px;
+    }
+    .app{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px;border-radius:14px;background:linear-gradient(90deg,rgba(0,31,63,0.95),rgba(0,78,120,0.95));box-shadow:0 8px 30px rgba(0,0,0,0.15)}
+    header h1{font-size:22px;margin:0}
+    .header-controls{display:flex;gap:10px;align-items:center}
+    .card{background:#2f3336;padding:18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.15)}
+    .flex{display:flex;gap:18px;align-items:flex-start}
+    .col{display:flex;flex-direction:column;gap:12px}
+    label{display:block;margin-bottom:6px;font-size:14px}
+    input[type="text"],input[type="email"],input[type="password"],select,textarea,input[type="date"]{
+      padding:12px 14px;border-radius:8px;border:none;font-weight:800;font-size:15px;color:#111;
+      min-width: 0;
+      width: 100%;
+    }
+    textarea{min-height:120px;resize:vertical;padding-top:12px}
+    button{cursor:pointer;border:none;padding:12px 16px;border-radius:8px;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,0.15); font-size:15px;}
+    .btn-primary{background:linear-gradient(90deg,#1e3c72,#2a5298);color:#fff}
+    .btn-danger{background:linear-gradient(90deg,#e94b4b,#c62828);color:#fff}
+    .btn-success{background:linear-gradient(90deg,#4CAF50,#2E7D32);color:#fff}
+    .btn-secondary{background:linear-gradient(90deg,#6c757d,#5a6268);color:#fff}
+    .subtitle{font-size:16px;color:#d9f2ff;margin-bottom:8px}
+    .historyList{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:6px}
+    .historyItem{background:rgba(255,255,255,0.06);border-left:5px solid rgba(255,255,255,0.06);padding:12px;border-radius:8px;color:#fff;font-weight:700}
+    .historyItem .meta{font-size:14px;color:#dbefff;font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .historyItem .desc{margin-top:8px;color:#e7f7ff;font-weight:600;font-size:15px}
+    .modal-root{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);z-index:2000}
+    .modal{width:92%;max-width:900px;background:#fff;color:#111;border-radius:12px;padding:16px;max-height:84vh;overflow:auto}
+    .studentList{display:flex;flex-direction:column;gap:8px}
+    .pill{background:linear-gradient(90deg,#2a5298,#3a6bd1);color:#fff;padding:8px 12px;border-radius:999px;font-weight:800;display:inline-block; font-size:14px;}
+    .muted{opacity:.9;font-weight:700;color:#e7f7ff}
+    .qnum{color:#ff3b3b;font-weight:900}
+    .login-options {display: flex; gap: 12px; margin-bottom: 18px;}
+    .login-option {flex: 1; text-align: center; padding: 14px; border-radius: 8px; cursor: pointer; background: rgba(255,255,255,0.1); font-size:15px;}
+    .login-option.active {background: linear-gradient(90deg, rgba(0,78,120,0.8), rgba(0,120,120,0.8));}
+    .access-area {display: none;}
+    
+    /* Campos com largura otimizada */
+    .form-row {display: flex; gap: 14px; margin-bottom: 14px; align-items: flex-start;}
+    .form-group {display: flex; flex-direction:column; min-width: 0;}
+    
+    /* Classes de tamanho otimizadas */
+    .form-group-small {flex: 0 0 120px;}
+    .form-group-medium {flex: 0 0 180px;}
+    .form-group-large {flex: 1 0 200px;}
+    .form-group-xlarge {flex: 1 0 250px;}
+    .form-group-xxlarge {flex: 2 1 350px;}
+    
+    /* Área de gestão */
+    .gestao-form .form-group {flex: 1 1 auto;}
+    .gestao-form .form-row {margin-bottom: 16px;}
+    .gestao-form input, 
+    .gestao-form select, 
+    .gestao-form textarea {
+        width: 100%;
+        padding: 12px;
+        font-size: 15px;
+    }
+    
+    .checkbox-group {display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;}
+    .checkbox-item {background: #efefef; color: #111; padding: 8px 12px; border-radius: 999px; display: inline-flex; align-items: center; font-size:14px;}
+    .checkbox-item input {margin-right: 6px;}
+    
+    /* Classificação */
+    .classification-container {display: flex; flex-direction: column; flex: 0 0 200px;}
+    
+    select {width: 100%; min-width: 150px;}
+    
+    /* Notificações */
+    .notification {
+      display: none;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+      font-weight: 700;
+      text-align: center;
+    }
+    
+    @media(max-width:1080px){
+      .flex{flex-direction:column}
+      header{flex-direction:column;gap:10px;align-items:flex-start} 
+      .login-options {flex-direction: column;}
+      .form-row {flex-direction: column;}
+      .classification-container {width: 100%; flex: 1 1 auto;}
+      .gestao-form .form-row {flex-direction: column;}
+      .form-group-small, 
+      .form-group-medium, 
+      .form-group-large, 
+      .form-group-xlarge, 
+      .form-group-xxlarge {
+        flex: 1 1 auto;
+        width: 100%;
+      }
+    }
+    
+    /* loader animation */
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loader{width:20px;height:20px;border:3px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite;display:inline-block}
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- HEADER -->
+    <header>
+      <h1>2025 — Cadastro de Ocorrências</h1>
+      <div class="header-controls">
+        <div id="userDisplay" class="muted">Não autenticado</div>
+        <button id="btnLogout" class="btn-danger" style="display:none" onclick="logout()">Sair</button>
+        <button id="btnDownloadPdf" class="btn-success" style="display:none" onclick="downloadDocument()">Baixar Template</button>
+      </div>
+    </header>
+
+    <!-- NOTIFICATION -->
+    <div id="notification" class="notification"></div>
+
+    <!-- LOGIN -->
+    <div id="loginScreen" class="card" style="display:block">
+      <div style="max-width:580px;margin:0 auto">
+        <div class="subtitle">Selecione o tipo de acesso</div>
+        
+        <div class="login-options">
+          <div class="login-option active" id="optionGestao" onclick="selectLoginOption('gestao')">
+            Acesso Gestão
+          </div>
+          <div class="login-option" id="optionProfessor" onclick="selectLoginOption('professor')">
+            Acesso Professor
+          </div>
+        </div>
+        
+        <div id="loginFormGestao" class="access-area">
+          <div class="form-row">
+            <div class="form-group form-group-xlarge">
+              <label for="emailGestao">E-mail Gestão</label>
+              <input id="emailGestao" type="email" placeholder="gestao@escola.com">
+            </div>
+            <div class="form-group form-group-medium">
+              <label for="passwordGestao">Senha</label>
+              <input id="passwordGestao" type="password" placeholder="senha">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn-primary" onclick="login('gestao')">Entrar como Gestão</button>
+            <button class="btn-danger" onclick="fillDemo('gestao')">Demo Gestão</button>
+          </div>
+          <p class="muted" style="margin-top:12px;font-size:14px">
+            Use <strong>gestao@escola.com / gestao123</strong> para acesso à gestão
+          </p>
+        </div>
+        
+        <div id="loginFormProfessor" class="access-area">
+          <div class="form-row">
+            <div class="form-group form-group-xlarge">
+              <label for="emailProfessor">E-mail Professor</label>
+              <input id="emailProfessor" type="email" placeholder="professor@escola.com">
+            </div>
+            <div class="form-group form-group-medium">
+              <label for="passwordProfessor">Senha</label>
+              <input id="passwordProfessor" type="password" placeholder="senha">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn-primary" onclick="login('professor')">Entrar como Professor</button>
+            <button class="btn-danger" onclick="fillDemo('professor')">Demo Professor</button>
+          </div>
+          <p class="muted" style="margin-top:12px;font-size:14px">
+            Use <strong>professor@escola.com / prof123</strong> para acesso ao professor
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN APP - GESTÃO -->
+    <div id="mainAppGestao" style="display:none;flex-direction:column;gap:16px">
+      <div class="flex">
+        <!-- GESTÃO -->
+        <div class="card col" style="flex:1">
+          <div class="subtitle">CADASTRO — GESTÃO</div>
+          <div class="col gestao-form">
+            <!-- Série/Turma -->
+            <div class="form-row">
+              <div class="form-group form-group-xlarge">
+                <label>Série / Turma</label>
+                <select id="serie_gestao" onchange="carregarAlunosPorTurmaGestao(this.value)">
+                  <option value="">-- Selecione a turma --</option>
+                </select>
+              </div>
+            </div>
+            
+            <!-- Aluno e RA -->
+            <div class="form-row">
+              <div class="form-group form-group-large">
+                <label>Aluno</label>
+                <select id="aluno_gestao" onchange="preencherRAGestao()">
+                  <option value="">-- Selecione o aluno --</option>
+                </select>
+              </div>
+              <div class="form-group form-group-small">
+                <label>RA</label>
+                <input id="ra_gestao" type="text" readonly>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group form-group-large">
+                <label>Professor</label>
+                <select id="professor_gestao">
+                  <option value="">-- Selecione o professor --</option>
+                </select>
+              </div>
+              <div class="form-group form-group-large">
+                <label>Disciplina</label>
+                <select id="disciplina_gestao">
+                  <option value="">-- Selecione a disciplina --</option>
+                </select>
+              </div>
+            </div>
+            
+            <!-- Classificação -->
+            <div class="form-row">
+              <div class="classification-container">
+                <label>Classificação</label>
+                <select id="classificacao_gestao" onchange="toggleSuspension('gestao')">
+                  <option value="">Selecione</option>
+                  <option value="ADVERTÊNCIA">ADVERTÊNCIA</option>
+                  <option value="SUSPENSÃO">SUSPENSÃO</option>
+                  <option value="CONVERSA COM RESPONSÁVEL">CONVERSA COM RESPONSÁVEL</option>
+                  <option value="ORIENTAÇÃO">ORIENTAÇÃO</option>
+                </select>
+              </div>
+              <div class="form-group form-group-medium" style="display:none" id="suspensionRow_gestao">
+                <label>Data de retorno</label>
+                <input id="dataRetorno_gestao" type="date">
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group form-group-xxlarge">
+                <label>Descrição</label>
+                <textarea id="descricao_gestao" placeholder="Descrição detalhada"></textarea>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <button class="btn-primary" onclick="cadastrarOcorrenciaGestao()">Registrar (Gestão)</button>
+              <button class="btn-success" onclick="generatePDFLocal()">Gerar PDF (local)</button>
+            </div>
+
+            <div id="successGestao" style="display:none;margin-top:12px;background:linear-gradient(90deg,#4CAF50,#2E7D32);padding:12px;border-radius:8px;color:#fff;font-weight:900">
+              Ocorrência registrada com sucesso!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTÓRICO GESTÃO -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="subtitle">HISTÓRICO DE OCORRÊNCIAS - GESTÃO</div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <button class="btn-primary" onclick="carregarHistoricoGestao()">Atualizar</button>
+          </div>
+        </div>
+        <div style="margin-top:14px" id="historyListGestao" class="historyList"></div>
+      </div>
+    </div>
+
+    <!-- MAIN APP - PROFESSOR -->
+    <div id="mainAppProfessor" style="display:none;flex-direction:column;gap:16px">
+      <div class="flex">
+        <!-- PROFESSOR -->
+        <div class="card col" style="flex:1">
+          <div class="subtitle">REGISTRO — PROFESSOR</div>
+          <div class="col">
+            <div class="form-row">
+              <div class="form-group form-group-large">
+                <label>Professor</label>
+                <select id="professor_select">
+                  <option value="">-- selecione --</option>
+                </select>
+              </div>
+              <div class="form-group form-group-large">
+                <label>Turma</label>
+                <select id="turma_select" onchange="onTurmaChange()">
+                  <option value="">-- selecione --</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group form-group-xxlarge">
+                <label>Alunos (clique para selecionar)</label>
+                <input id="alunos_selected_input" type="text" readonly placeholder="Clique para selecionar" onclick="openStudentsModal()">
+                <div id="selectedPills" style="margin-top:10px"></div>
+              </div>
+              <div class="form-group form-group-medium">
+                <label>Data</label>
+                <input id="data_prof" type="date">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group form-group-xxlarge">
+                <label>Irregularidades</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item">
+                    <input type="checkbox" name="irreg" value="Agressão"> Agressão
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" name="irreg" value="Danos ao patrimônio"> Danos ao patrimônio
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" name="irreg" value="Desacato"> Desacato
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" name="irreg" value="Estava fora da sala"> Estava fora da sala
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" name="irreg" value="Falta de material"> Falta de material
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" name="irreg" value="Indisciplina"> Indisciplina
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" name="irreg" value="Não realiza as atividades"> Não realiza as atividades
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" name="irreg" value="Saiu da sala sem autorização"> Saiu da sala sem autorização
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" name="irreg" value="Uso de celular"> Uso de celular
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group form-group-xxlarge">
+                <label>Descrição</label>
+                <textarea id="descricao_prof" placeholder="Descreva a ocorrência..."></textarea>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <button class="btn-primary" onclick="registrarOcorrenciaProfessor()">Registrar (Professor)</button>
+              <button class="btn-danger" onclick="clearProfessorForm()">Limpar</button>
+            </div>
+
+            <div id="successProfessor" style="display:none;margin-top:12px;background:linear-gradient(90deg,#4CAF50,#2E7D32);padding:12px;border-radius:8px;color:#fff;font-weight:900">
+              Ocorrência registrada com sucesso!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTÓRICO PROFESSOR -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="subtitle">HISTÓRICO DE OCORRÊNCIAS - PROFESSOR</div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <button class="btn-primary" onclick="carregarHistoricoProfessor()">Atualizar</button>
+          </div>
+        </div>
+        <div style="margin-top:14px" id="historyListProfessor" class="historyList"></div>
+      </div>
+    </div>
+
+    <!-- MODAL SELEÇÃO ALUNOS -->
+    <div id="modalRoot" class="modal-root">
+      <div class="modal">
+        <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <strong style="font-size:18px;">Selecionar alunos</strong>
+          <button onclick="closeStudentsModal()" style="background:transparent;border:none;font-weight:900;cursor:pointer;font-size:18px;">✕</button>
+        </header>
+
+        <div>
+          <input id="studentSearch" type="text" placeholder="Filtrar alunos..." style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-bottom:12px;font-size:15px;" oninput="filterStudentList()">
+          <div id="studentList" class="studentList"></div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">
+          <button class="btn-primary" onclick="confirmStudents()">Confirmar</button>
+          <button class="btn-danger" onclick="closeStudentsModal()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+ <script>
+  /*******************************
+   * CONFIGURAÇÕES E CONSTANTES
+   *******************************/
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxg8AUMLs5trE5JzHdtiD88N-KN4r5aZ8HwL1j9NdPHQtB2l2TGaaMMRZbNlOGKJEWy/exec';
+
+  // Nomes das abas da planilha
+  const SHEET_PROF = 'OCORRENCIASDOSPROFESSORES';
+  const SHEET_GESTAO = 'BANCODEDADOSGERAL';
+  const SHEET_ALUNOS = 'BANCODEALUNOS'; // Esta aba é usada para buscar alunos, mas o registro da gestão vai para SHEET_GESTAO
+
+  // Lista de professores (pode ser mantida como fallback)
+  const PROFESSORES = [
+    "ALEX LUTH PEREIRA MARANHAO","ALEXSANDRA PAULA VARELLA DE SOUZA","ALISON VASCONCELOS BESERRA","AMAURI TEODORO DE OLIVEIRA",
+    "ANA PAULA DOS SANTOS","ANDREIA DOS SANTOS FREITAS","ANDREIA MADUREIRA REIS","ANTONIO CARLOS DE OLIVEIRA",
+    "ANTONIO RAMOS DE ARAUJO","ANTONIO WILTON WANDERLEY CABRAL","AUGUSTO LINO PESSOA NETO","AUREA MARIA DE JESUS MARQUES",
+    "CAROLINA PERNOMIAN PARUSSOLOLO","CASSIA OLIVEIRA ANTONIAZI","CLAUDINEIA DE AGUIAR LIMA","DANIEL DE FREITAS ALMEIDA",
+    "DANIEL LOPES BARBOSA","DANIELA FERREIRA LIMA","DANIELLE LUCIA BATISTA DE ALMEIDA","EDIANE VIEIRA DA SILVA",
+    "EDILEUSA NUNES PEREIRA","EDUARDO HENRIQUE DA FONSECA","ELIANE SANTOS SILVA","ELIAS MONTEIRO DA SILVERA",
+    "ELISABETE APARECIDA PIRES","ELZA DE FARIA PEREIRA","EMERSON GABLER DE ALMEIDA","EUZELI ARAUJO DE OLIVEIRA",
+    "FABIANO AUGUSTO PIEDADE","FABIO CAMILO","FERNANDO JOSE DA SILVA FILHO","FLAVIA CRISTINA APARECIDA BICHLER",
+    "FLAVIO CARDOSO FLEURY","FRANCISCA EDIVANIA DE MORAIS COSTA","GABRIELA SERIGHELLI DE MELO","GELSON DE ALMEIDA BATISTA",
+    "GENILTON DE OLIVEIRA SILVA","GIANI CRISTINA DO PRADO","INGRYD CAROLINA SUGUIMOTO VIEIRA","IVANILDES DOS SANTOS OSHIKAWA",
+    "JANINA DOS PASSOS BRAGA DE ALMEIDA","JOSE APARECIDO DA SILVA","JUAREZ GOMES DE MAGALHAES FILHO","JUREMA SOLEDADE FURINI SANTOS",
+    "KATIUSCIA ALVES BOMFIM","LUANA CAROLINE ALVES LIMA","LUANA DE FREITAS SILVA","LUCIANA NOVAIS CORREIA SANTOS",
+    "LUCIANO MOREIRA DE AZEVEDO","MARCIEL DA SILVA","MARIA HELENA CUNHA MORO","MARIA QUITÉRIA FERREIRA DOS SANTOS",
+    "MARINA DA CONCEICAO FRANCISCO SILVA","MAURICIO DE BARROS SANTOS","MICHELE DE PINHO MORAES","MOISES ANTONIO DE BARROS",
+    "PAULA ARMANI VILA","PAULO ROBERTO DA SILVA ITO","PEDRO ZANOTTI FILHO","RAUL PEREIRA VILERA JUNIOR",
+    "REGIANE CURTI DE SOUZA OLIVEIRA","REGINA DA SILSA CASTRO","RICARDO AMERICO DA SILVA","ROBERTO SALGADO",
+    "RODRIGO VIEIRA","ROSANGELA CAFASSO MOREIRA","ROSIMERY DE SOUZA PESSOA","ROSMARA DA SILSA CARDOSO",
+    "SANDRA CRISTINA MACEDO MORAES","SELMA GOMES DA SILSA","SERGIO AGRIPINO VILLA NOVA","SOLANGE ALMEIDA DA SILSA",
+    "SUZINEIDE SILSA DE FREITAS","THIAGO FABIANO BRITO","TITTO AUGUSTO NASCIMENTO SILSA","VANDERSON HYPPOLITO",
+    "VANESSA IVETE GOMES DOS SANTOS","VANIA PENHA DE BARROS","VIVIANE LEAL CAMERA DE MORAES","WILSON RODRIGUES MOTA"
+  ];
+
+  // Disciplinas
+  const DISCIPLINAS = [
+    'Língua Portuguesa','Matemática','Ciências','História','Geografia','Inglês','Educação Física','Arte','Ensino Religioso'
+  ];
+
+  /*******************************
+   * VARIÁVEIS DE ESTADO
+   *******************************/
+  let alunosDaTurmaAtual = [];
+  let alunosSelecionados = [];
+  let currentUserRole = null;
+  let alunosComRA = []; // Armazena {nome, ra} da turma selecionada
+
+  /*******************************
+   * INICIALIZAÇÃO
+   *******************************/
+  document.addEventListener('DOMContentLoaded', () => {
+    const dataProf = document.getElementById('data_prof');
+    if (dataProf) dataProf.value = new Date().toISOString().split('T')[0];
+
+    selectLoginOption('gestao');
+    popularSelectsFixos();
+    carregarTurmas(); // Renomeado para carregarTurmas para ser mais genérico
+  });
+
+  function popularSelectsFixos(){
+    const profSel = document.getElementById('professor_select');
+    const profGest = document.getElementById('professor_gestao');
+    const discSel = document.getElementById('disciplina_gestao');
+
+    // Preencher professores
+    if (profSel) {
+      profSel.innerHTML = '<option value="">-- selecione --</option>';
+      PROFESSORES.forEach(p => {
+        const o = document.createElement('option'); 
+        o.value = p; 
+        o.textContent = p; 
+        profSel.appendChild(o);
+      });
+    }
+    if (profGest) {
+      profGest.innerHTML = '<option value="">-- selecione --</option>';
+      PROFESSORES.forEach(p => {
+        const o = document.createElement('option'); 
+        o.value = p; 
+        o.textContent = p; 
+        profGest.appendChild(o);
+      });
+    }
+
+    // Preencher disciplinas
+    if (discSel) {
+      discSel.innerHTML = '<option value="">-- selecione --</option>';
+      DISCIPLINAS.forEach(d => { 
+        const o = document.createElement('option'); 
+        o.value=d; 
+        o.textContent=d; 
+        discSel.appendChild(o); 
+      });
+    }
+  }
+
+  /*******************************
+   * FUNÇÕES DE AUTENTICAÇÃO
+   *******************************/
+  function selectLoginOption(role) {
+    document.querySelectorAll('.login-option').forEach(opt => opt.classList.remove('active'));
+    const id = `option${role.charAt(0).toUpperCase() + role.slice(1)}`;
+    const optionEl = document.getElementById(id);
+    if (optionEl) optionEl.classList.add('active');
+
+    document.querySelectorAll('.access-area').forEach(area => area.style.display = 'none');
+    const formId = `loginForm${role.charAt(0).toUpperCase() + role.slice(1)}`;
+    const formEl = document.getElementById(formId);
+    if (formEl) formEl.style.display = 'block';
+  }
+
+  function login(role){
+    let email, password;
+
+    if (role === 'gestao') {
+      email = (document.getElementById('emailGestao') || {}).value || '';
+      password = (document.getElementById('passwordGestao') || {}).value || '';
+    } else {
+      email = (document.getElementById('emailProfessor') || {}).value || '';
+      password = (document.getElementById('passwordProfessor') || {}).value || '';
+    }
+
+    if(role === 'gestao' && email === 'gestao@escola.com' && password === 'gestao123'){
+      showAppAs(role, email);
+    } else if(role === 'professor' && email === 'professor@escola.com' && password === 'prof123'){
+      showAppAs(role, email);
+    } else {
+      notify('error', 'E-mail ou senha incorretos.');
+    }
+  }
+
+  function fillDemo(role){
+    if (role === 'gestao') {
+      const e = document.getElementById('emailGestao'); 
+      const p = document.getElementById('passwordGestao');
+      if (e) e.value='gestao@escola.com';
+      if (p) p.value='gestao123';
+    } else {
+      const e = document.getElementById('emailProfessor'); 
+      const p = document.getElementById('passwordProfessor');
+      if (e) e.value='professor@escola.com';
+      if (p) p.value='prof123';
+    }
+  }
+
+  function showAppAs(role, email){
+    currentUserRole = role;
+    const loginScreen = document.getElementById('loginScreen');
+    if (loginScreen) loginScreen.style.display = 'none';
+
+    const mainGest = document.getElementById('mainAppGestao');
+    const mainProf = document.getElementById('mainAppProfessor');
+    if (role === 'gestao') {
+      if (mainGest) mainGest.style.display = 'flex';
+      if (mainProf) mainProf.style.display = 'none';
+      carregarHistoricoGestao();
+    } else {
+      if (mainGest) mainGest.style.display = 'none';
+      if (mainProf) mainProf.style.display = 'flex';
+      carregarProfessoresETurmas();
+      carregarHistoricoProfessor();
+    }
+
+    const userDisplay = document.getElementById('userDisplay');
+    if (userDisplay) userDisplay.textContent = email + (role==='gestao'?' (Gestão)':' (Professor)');
+    const btnLogout = document.getElementById('btnLogout');
+    if (btnLogout) btnLogout.style.display = 'inline-block';
+    const btnDownloadPdf = document.getElementById('btnDownloadPdf');
+    if (btnDownloadPdf) btnDownloadPdf.style.display = 'inline-block';
+  }
+
+  function logout(){
+    currentUserRole = null;
+    const loginScreen = document.getElementById('loginScreen');
+    if (loginScreen) loginScreen.style.display = 'block';
+    const mainGest = document.getElementById('mainAppGestao');
+    const mainProf = document.getElementById('mainAppProfessor');
+    if (mainGest) mainGest.style.display = 'none';
+    if (mainProf) mainProf.style.display = 'none';
+    const userDisplay = document.getElementById('userDisplay');
+    if (userDisplay) userDisplay.textContent = 'Não autenticado';
+    const btnLogout = document.getElementById('btnLogout');
+    if (btnLogout) btnLogout.style.display = 'none';
+    const btnDownloadPdf = document.getElementById('btnDownloadPdf');
+    if (btnDownloadPdf) btnDownloadPdf.style.display = 'none';
+
+    alunosDaTurmaAtual = []; 
+    alunosSelecionados = [];
+    const pills = document.getElementById('selectedPills');
+    if (pills) pills.innerHTML='';
+
+    const eg = document.getElementById('emailGestao'); 
+    const pg = document.getElementById('passwordGestao');
+    const ep = document.getElementById('emailProfessor'); 
+    const pp = document.getElementById('passwordProfessor');
+    if (eg) eg.value=''; 
+    if(pg) pg.value=''; 
+    if(ep) ep.value=''; 
+    if(pp) pp.value='';
+  }
+
+  /*******************************
+   * FUNÇÕES ESPECÍFICAS PARA A ÁREA DE GESTÃO
+   *******************************/
+  async function carregarTurmas() { // Função unificada para carregar turmas
+    let turmasList = [];
+    try {
+      const r = await fetch(`${SCRIPT_URL}?endpoint=classes`);
+      const j = await r.json();
+      if(j && j.status === 'success' && Array.isArray(j.classes)) {
+        turmasList = j.classes;
+      } else {
+        console.warn('API não retornou turmas, usando fallback.');
+        // Fallback se a API não retornar turmas ou falhar
+        turmasList = Object.keys(CLASS_RANGES_FALLBACK);
+      }
+    } catch(err) {
+      console.error('Erro ao carregar turmas:', err);
+      turmasList = Object.keys(CLASS_RANGES_FALLBACK);
+    }
+
+    // Preencher select de gestão
+    const turmaSelectGestao = document.getElementById('serie_gestao');
+    if (turmaSelectGestao) {
+      turmaSelectGestao.innerHTML = '<option value="">-- Selecione a turma --</option>';
+      turmasList.forEach(t => {
+        const option = document.createElement('option');
+        option.value = t;
+        option.textContent = t;
+        turmaSelectGestao.appendChild(option);
+      });
+    }
+
+    // Preencher select de professor
+    const turmaSelectProfessor = document.getElementById('turma_select');
+    if (turmaSelectProfessor) {
+      turmaSelectProfessor.innerHTML = '<option value="">-- selecione --</option>';
+      turmasList.forEach(t => { 
+        const o = document.createElement('option'); 
+        o.value=t; 
+        o.textContent=t; 
+        turmaSelectProfessor.appendChild(o); 
+      });
+    }
+  }
+
+  async function carregarAlunosPorTurmaGestao(turma) {
+    if (!turma) {
+      const alunoSelect = document.getElementById('aluno_gestao');
+      if (alunoSelect) alunoSelect.innerHTML = '<option value="">-- Selecione o aluno --</option>';
+      const raInput = document.getElementById('ra_gestao');
+      if (raInput) raInput.value = '';
+      alunosComRA = []; // Limpa a lista de alunos com RA
+      return;
+    }
+
+    try {
+      const resp = await fetch(`${SCRIPT_URL}?endpoint=students&turma=${encodeURIComponent(turma)}`);
+      const json = await resp.json();
+
+      if (json.status === 'success' && Array.isArray(json.students)) {
+        alunosComRA = json.students.map(s => ({ nome: s.nome, ra: s.ra }));
+      } else {
+        console.warn('API não retornou alunos ou formato inesperado, usando fallback.');
+        alunosComRA = [];
+      }
+
+      const alunoSelect = document.getElementById('aluno_gestao');
+      if (alunoSelect) {
+        alunoSelect.innerHTML = '<option value="">-- Selecione o aluno --</option>';
+        alunosComRA.forEach(aluno => {
+          const option = document.createElement('option');
+          option.value = aluno.nome;
+          option.textContent = aluno.nome;
+          option.setAttribute('data-ra', aluno.ra || '');
+          alunoSelect.appendChild(option);
+        });
+      }
+    } catch(err) {
+      console.error('Erro ao carregar alunos (gestão):', err);
+      const alunoSelect = document.getElementById('aluno_gestao');
+      if (alunoSelect) alunoSelect.innerHTML = '<option value="">-- Selecione o aluno --</option>';
+      alunosComRA = [];
+    }
+  }
+
+  function preencherRAGestao() {
+    const alunoSelect = document.getElementById('aluno_gestao');
+    if (!alunoSelect) return;
+    const selectedOption = alunoSelect.selectedOptions[0];
+    const ra = selectedOption ? selectedOption.getAttribute('data-ra') : '';
+    const raInput = document.getElementById('ra_gestao');
+    if (raInput) raInput.value = ra || '';
+  }
+
+  function toggleSuspension(area){
+    if(area === 'gestao'){
+      const val = (document.getElementById('classificacao_gestao') || {}).value || '';
+      const row = document.getElementById('suspensionRow_gestao');
+      if (row) row.style.display = (val === 'SUSPENSÃO') ? 'flex' : 'none';
+    }
+  }
+
+  async function cadastrarOcorrenciaGestao(){
+    const alunoSelect = document.getElementById('aluno_gestao');
+    const aluno = alunoSelect ? alunoSelect.value : '';
+    const turmaSelect = document.getElementById('serie_gestao');
+    const serie = turmaSelect ? turmaSelect.value : '';
+    const professor = (document.getElementById('professor_gestao') || {}).value.trim() || '';
+    const disciplina = (document.getElementById('disciplina_gestao') || {}).value.trim() || '';
+    const classificacao = (document.getElementById('classificacao_gestao') || {}).value || '';
+    const descricao = (document.getElementById('descricao_gestao') || {}).value.trim() || '';
+    const dataRetorno = (document.getElementById('dataRetorno_gestao') || {}).value || '';
+    const ra = (document.getElementById('ra_gestao') || {}).value || '';
+
+    if(!aluno || !serie || !professor || !disciplina || !classificacao || !descricao){
+      notify('error', 'Preencha todos os campos obrigatórios.');
+      return;
+    }
+    if(classificacao === 'SUSPENSÃO' && !dataRetorno){
+      notify('error', 'Informe a data de retorno para suspensão.');
+      return;
+    }
+
+    const payload = {
+      action: 'addOccurrence',
+      sheet: SHEET_GESTAO,
+      data: {
+        date: new Date().toISOString().split('T')[0], // Data atual
+        professor: professor,
+        studentClass: serie,
+        student: aluno,
+        ra: ra,
+        disciplina: disciplina,
+        irregularities: classificacao + (dataRetorno ? (' - retorno: ' + dataRetorno) : ''),
+        description: descricao,
+        dataRetorno: dataRetorno || ''
+      }
+    };
+
+    try {
+      const resp = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      
+      if (!resp.ok) {
+        throw new Error(`HTTP error! status: ${resp.status}`);
+      }
+      
+      const j = await resp.json();
+      if(j && j.status === 'success'){
+        notify('success','Ocorrência registrada com sucesso (Gestão).');
+        
+        // Limpar formulário
+        const serieEl = document.getElementById('serie_gestao');
+        if (serieEl) serieEl.value = '';
+        const alunoSelect = document.getElementById('aluno_gestao');
+        if (alunoSelect) alunoSelect.innerHTML = '<option value="">-- Selecione o aluno --</option>';
+        const raInput = document.getElementById('ra_gestao'); 
+        if (raInput) raInput.value = '';
+        const profG = document.getElementById('professor_gestao'); 
+        if (profG) profG.value = '';
+        const discG = document.getElementById('disciplina_gestao'); 
+        if (discG) discG.value = '';
+        const classG = document.getElementById('classificacao_gestao'); 
+        if (classG) classG.value = '';
+        const descG = document.getElementById('descricao_gestao'); 
+        if (descG) descG.value = '';
+        const suspRow = document.getElementById('suspensionRow_gestao'); 
+        if (suspRow) suspRow.style.display = 'none';
+        
+        carregarHistoricoGestao();
+      } else {
+        notify('error', 'Erro ao registrar: ' + (j && j.message ? j.message : JSON.stringify(j)));
+      }
+    } catch(err){
+      console.error('Erro POST ocorrencia (gestao):', err);
+      notify('error', 'Erro ao comunicar com o servidor. Verifique o console para mais detalhes.');
+    }
+  }
+
+  /*******************************
+   * FUNÇÕES PARA PROFESSOR
+   *******************************/
+  async function carregarProfessoresETurmas(){
+    // Professores já são populados por popularSelectsFixos
+    // Turmas já são populadas por carregarTurmas
+  }
+
+  async function onTurmaChange(){
+    const turma = (document.getElementById('turma_select') || {}).value || '';
+    if(!turma){
+      alunosDaTurmaAtual = [];
+      renderStudentList([]);
+      return;
+    }
+    await carregarAlunosPorTurma(turma);
+    renderStudentList(alunosDaTurmaAtual.map(a => (typeof a === 'object' ? (a.nome || '') : a)));
+  }
+
+  async function carregarAlunosPorTurma(turma){
+    try {
+      const resp = await fetch(`${SCRIPT_URL}?endpoint=students&turma=${encodeURIComponent(turma)}`);
+      const json = await resp.json();
+      if(json.status === 'success' && Array.isArray(json.students)){
+        alunosDaTurmaAtual = json.students.map(x => x.nome || '');
+        alunosComRA = json.students.map(x => ({ nome: x.nome || '', ra: x.ra || '' }));
+      } else {
+        console.warn('API não retornou alunos ou formato inesperado, usando fallback.');
+        alunosDaTurmaAtual = [];
+        alunosComRA = [];
+      }
+    } catch(err){
+      console.error('Erro carregarAlunosPorTurma:', err);
+      alunosDaTurmaAtual = [];
+      alunosComRA = [];
+    }
+  }
+
+  function openStudentsModal(){
+    const modal = document.getElementById('modalRoot');
+    if (modal) modal.style.display = 'flex';
+    renderStudentList(alunosDaTurmaAtual);
+  }
+
+  function closeStudentsModal(){
+    const modal = document.getElementById('modalRoot');
+    if (modal) modal.style.display = 'none';
+  }
+
+  function renderStudentList(studentsToRender){
+    const studentListDiv = document.getElementById('studentList');
+    if (!studentListDiv) return;
+    studentListDiv.innerHTML = '';
+
+    const searchInput = document.getElementById('studentSearch');
+    const filterText = searchInput ? searchInput.value.toLowerCase() : '';
+
+    const filteredStudents = studentsToRender.filter(studentName => 
+      studentName.toLowerCase().includes(filterText)
+    );
+
+    filteredStudents.forEach(studentName => {
+      const div = document.createElement('div');
+      div.className = 'studentListItem';
+      div.style.padding = '8px';
+      div.style.borderBottom = '1px solid #eee';
+      div.style.cursor = 'pointer';
+      div.textContent = studentName;
+      if (alunosSelecionados.includes(studentName)) {
+        div.style.backgroundColor = '#e0e0e0';
+      }
+      div.onclick = () => toggleStudentSelection(studentName, div);
+      studentListDiv.appendChild(div);
+    });
+  }
+
+  function filterStudentList() {
+    renderStudentList(alunosDaTurmaAtual);
+  }
+
+  function toggleStudentSelection(studentName, element){
+    const index = alunosSelecionados.indexOf(studentName);
+    if (index > -1) {
+      alunosSelecionados.splice(index, 1);
+      if (element) element.style.backgroundColor = '';
+    } else {
+      alunosSelecionados.push(studentName);
+      if (element) element.style.backgroundColor = '#e0e0e0';
+    }
+  }
+
+  function confirmStudents(){
+    const input = document.getElementById('alunos_selected_input');
+    if (input) input.value = alunosSelecionados.join(', ');
+    const pills = document.getElementById('selectedPills');
+    if (pills) {
+      pills.innerHTML = '';
+      alunosSelecionados.forEach(a => {
+        const el = document.createElement('span');
+        el.className = 'pill';
+        el.style.marginRight = '5px';
+        el.textContent = a;
+        pills.appendChild(el);
+      });
+    }
+    closeStudentsModal();
+  }
+
+  async function registrarOcorrenciaProfessor(){
+    const professor = (document.getElementById('professor_select') || {}).value || '';
+    const turma = (document.getElementById('turma_select') || {}).value || '';
+    const dataOc = (document.getElementById('data_prof') || {}).value || '';
+    const descricao = (document.getElementById('descricao_prof') || {}).value.trim() || '';
+
+    if(!professor || !turma || !dataOc || alunosSelecionados.length === 0){
+      notify('error', 'Preencha todos os campos obrigatórios e selecione ao menos um aluno.');
+      return;
+    }
+
+    const irregs = Array.from(document.querySelectorAll('input[name="irreg"]:checked')).map(x => x.value);
+
+    const payload = {
+      action: 'addOccurrence',
+      sheet: SHEET_PROF,
+      data: {
+        date: dataOc,
+        professor: professor,
+        studentClass: turma,
+        student: alunosSelecionados.join(', '),
+        irregularities: irregs.join(', '),
+        description: descricao
+      }
+    };
+
+    try {
+      const resp = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      
+      if (!resp.ok) {
+        throw new Error(`HTTP error! status: ${resp.status}`);
+      }
+      
+      const j = await resp.json();
+      if(j && j.status === 'success'){
+        notify('success','Ocorrência registrada com sucesso (Professor).');
+        clearProfessorForm();
+        carregarHistoricoProfessor();
+      } else {
+        notify('error', 'Erro ao registrar: ' + (j && j.message ? j.message : JSON.stringify(j)));
+      }
+    } catch(err){
+      console.error('Erro POST ocorrencia (professor):', err);
+      notify('error', 'Erro ao comunicar com o servidor. Verifique o console para mais detalhes.');
+    }
+  }
+
+  function clearProfessorForm(){
+    const ps = document.getElementById('professor_select'); 
+    if (ps) ps.value='';
+    const ts = document.getElementById('turma_select'); 
+    if (ts) ts.value='';
+    const asi = document.getElementById('alunos_selected_input'); 
+    if (asi) asi.value='';
+    const pills = document.getElementById('selectedPills'); 
+    if (pills) pills.innerHTML='';
+    const desc = document.getElementById('descricao_prof'); 
+    if (desc) desc.value='';
+    alunosSelecionados = [];
+    Array.from(document.querySelectorAll('input[name="irreg"]')).forEach(cb => cb.checked=false);
+    const dataProf = document.getElementById('data_prof'); 
+    if (dataProf) dataProf.value = new Date().toISOString().split('T')[0];
+  }
+
+  /*******************************
+   * CARREGAR HISTÓRICO
+   *******************************/
+  async function carregarHistoricoGestao(){
+    const container = document.getElementById('historyListGestao');
+    if (container) container.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><div class="loader"></div><div class="muted">Carregando histórico...</div></div>`;
+    try {
+      const resp = await fetch(`${SCRIPT_URL}?endpoint=occurrences&sheet=${encodeURIComponent(SHEET_GESTAO)}`);
+      const json = await resp.json();
+      const ocorrs = json.occurrences || json.data || [];
+      if (!container) return;
+      container.innerHTML = '';
+      if(!ocorrs || ocorrs.length === 0){
+        container.innerHTML = '<div class="muted">Nenhuma ocorrência encontrada.</div>';
+        return;
+      }
+
+      container.innerHTML = ocorrs.slice().reverse().map(r => {
+        const id = r.ID || r.id || '';
+        const date = r.DATA || r.date || '';
+        const prof = r.PROFESSOR || r.professor || '';
+        const turma = r.TURMA || r.studentClass || '';
+        const aluno = r.ALUNO || r.student || '';
+        const ra = r.RA || r.ra || '';
+        const disciplina = r.DISCIPLINA || r.disciplina || '';
+        const irreg = r.IRREGULARIDADES || r.irregularities || '';
+        const desc = r.DESCRICAO || r.description || '';
+        const dataRetorno = r.DATA_RETORNO || r.dataRetorno || '';
+
+        return `
+          <div class="historyItem">
+            <div class="meta">
+              <div><strong>${date}</strong> — <span class="muted">${prof}</span></div>
+              <div>
+                <button class="btn-success" style="font-size:13px;margin-left:10px;" onclick="generatePdfFromBackend('${id}')">Gerar PDF (template)</button>
+                <button class="btn-danger" style="font-size:13px;margin-left:10px;" onclick="deleteOccurrence('${id}', '${SHEET_GESTAO}')">Excluir</button>
+              </div>
+            </div>
+            <div class="desc">
+              <strong>Aluno(s):</strong> ${aluno || 'N/A'} (RA: ${ra || 'N/A'})<br/>
+              <strong>Turma:</strong> ${turma || 'N/A'}<br/>
+              <strong>Disciplina:</strong> ${disciplina || 'N/A'}<br/>
+              <strong>Classificação:</strong> ${irreg || 'N/A'}${dataRetorno ? ` (Retorno: ${dataRetorno})` : ''}<br/>
+              <em>${desc || ''}</em>
+            </div>
+            <div style="margin-top:10px;font-size:13px;opacity:0.9;">ID: <span class="qnum">${id}</span></div>
+          </div>
+        `;
+      }).join('');
+
+    } catch(err){
+      console.error('Erro carregarHistoricoGestao:', err);
+      if (container) container.innerHTML = '<div class="muted">Erro ao carregar histórico (ver console).</div>';
+    }
+  }
+
+  async function carregarHistoricoProfessor(){
+    const container = document.getElementById('historyListProfessor');
+    if (container) container.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><div class="loader"></div><div class="muted">Carregando histórico...</div></div>`;
+    try {
+      const resp = await fetch(`${SCRIPT_URL}?endpoint=occurrences&sheet=${encodeURIComponent(SHEET_PROF)}`);
+      const json = await resp.json();
+      const ocorrs = json.occurrences || json.data || [];
+      if (!container) return;
+      container.innerHTML = '';
+      if(!ocorrs || ocorrs.length === 0){
+        container.innerHTML = '<div class="muted">Nenhuma ocorrência encontrada.</div>';
+        return;
+      }
+
+      container.innerHTML = ocorrs.slice().reverse().map(r => {
+        const id = r.ID || r.id || '';
+        const date = r.DATA || r.date || '';
+        const prof = r.PROFESSOR || r.professor || '';
+        const turma = r.TURMA || r.studentClass || '';
+        const aluno = r.ALUNO || r.student || '';
+        const irreg = r.IRREGULARIDADES || r.irregularities || '';
+        const desc = r.DESCRICAO || r.description || '';
+
+        return `
+          <div class="historyItem">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><strong>${date}</strong> — <span class="muted">${prof}</span></div>
+              <div>
+                <button class="btn-danger" style="font-size:13px;margin-left:10px;" onclick="deleteOccurrence('${id}', '${SHEET_PROF}')">Excluir</button>
+              </div>
+            </div>
+            <div style="margin-top:8px">
+              <strong>Aluno(s):</strong> ${aluno || 'N/A'}<br/>
+              <strong>Turma:</strong> ${turma || 'N/A'}<br/>
+              <strong>Irregularidades:</strong> ${irreg || 'N/A'}<br/>
+              <em>${desc || ''}</em>
+              <div style="margin-top:6px;font-size:12px;color:#6b7280">ID: ${id}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+    } catch(err){
+      console.error('Erro carregarHistoricoProfessor:', err);
+      if (container) container.innerHTML = '<div class="muted">Erro ao carregar histórico (ver console).</div>';
+    }
+  }
+
+  /*******************************
+   * EXCLUIR OCORRÊNCIA
+   *******************************/
+  async function deleteOccurrence(occurrenceId, sheet){
+    if(!occurrenceId){
+      notify('error', 'ID inválido para exclusão.');
+      return;
+    }
+    if(!confirm('Confirma exclusão desta ocorrência (ID ' + occurrenceId + ')?')) return;
+    try {
+      const resp = await fetch(`${SCRIPT_URL}?endpoint=deleteOccurrence`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ occurrenceId, sheet })
+      });
+      const j = await resp.json();
+      if(j && j.status === 'success'){
+        notify('success','Ocorrência excluída com sucesso.');
+        if(currentUserRole === 'gestao') carregarHistoricoGestao();
+        else carregarHistoricoProfessor();
+      } else notify('error', 'Erro ao excluir: ' + (j && j.message ? j.message : 'Resposta inesperada'));
+    } catch(err){
+      console.error('Erro deleteOccurrence:', err);
+      notify('error', 'Erro ao comunicar com servidor.');
+    }
+  }
+
+  /*******************************
+   * GERAÇÃO DE PDF
+   *******************************/
+  async function generatePdfFromBackend(occurrenceId){
+    if(!occurrenceId){
+      notify('error', 'ID inválido para geração de PDF.');
+      return;
+    }
+    try {
+      const resp = await fetch(`${SCRIPT_URL}?endpoint=generatePdf`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ occurrenceId, sheet: SHEET_GESTAO }) // Sempre SHEET_GESTAO para geração de PDF de template
+      });
+      const j = await resp.json();
+      if(j && j.status === 'success' && j.pdfUrl){
+        window.open(j.pdfUrl, '_blank');
+      } else {
+        notify('error', 'Servidor não retornou URL do PDF. Resposta: ' + JSON.stringify(j));
+      }
+    } catch(err){
+      console.error('Erro generatePdfFromBackend:', err);
+      notify('error', 'Erro ao pedir geração de PDF. Verifique se o endpoint generatePdf existe no Apps Script.');
+    }
+  }
+
+  function generatePDFLocal(){
+    try {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(16);
+      doc.text('Registro de Ocorrência', 14, 20);
+      const aluno = (document.getElementById('aluno_gestao') || {}).value || '';
+      const turma = (document.getElementById('serie_gestao') || {}).value || '';
+      const prof = (document.getElementById('professor_gestao') || {}).value || '';
+      const desc = (document.getElementById('descricao_gestao') || {}).value || '';
+      let y = 36;
+      if(aluno){ doc.text(`Aluno: ${aluno}`, 14, y); y+=8; }
+      if(turma){ doc.text(`Turma: ${turma}`, 14, y); y+=8; }
+      if(prof){ doc.text(`Professor: ${prof}`, 14, y); y+=8; }
+      doc.text('Descrição:', 14, y); y+=8;
+      const split = doc.splitTextToSize(desc || 'Sem descrição', 180);
+      doc.text(split, 14, y);
+      doc.save(`ocorrencia_${Date.now()}.pdf`);
+    } catch(err){
+      console.error('Erro gerar PDF local:', err);
+      notify('error', 'Erro ao gerar PDF local (ver console).');
+    }
+  }
+
+  function downloadDocument() {
+    notify('info', 'Funcionalidade de download de template será implementada em breve.');
+  }
+
+  /*******************************
+   * UTILIDADES
+   *******************************/
+  function notify(type, message){
+    const notification = document.getElementById('notification');
+    if(!notification) return;
+    
+    notification.style.background = type === 'success' ? 
+      'linear-gradient(90deg,#4CAF50,#2E7D32)' : 
+      'linear-gradient(90deg,#e94b4b,#c62828)';
+    notification.textContent = message; 
+    notification.style.display = 'block';
+    
+    setTimeout(() => { 
+      notification.style.display = 'none'; 
+    }, 4000);
+  }
+
+  // Fallback para CLASS_RANGES se a API não estiver disponível ou falhar
+  const CLASS_RANGES_FALLBACK = {
+    "6° ANO A MANHA":   { nome: "C3:C46",  ra: "D3:D46" },
+    "6° ANO B MANHA":   { nome: "H3:H46",  ra: "I3:I46" },
+    "6° ANO C MANHA":   { nome: "M3:M46",  ra: "N3:N46" },
+    "6° ANO D MANHA":   { nome: "R3:R46",  ra: "S3:S46" },
+    "6° ANO E TARDE":   { nome: "W3:W46",  ra: "X3:X46" },
+    "6° ANO F TARDE":   { nome: "AB3:AB46", ra: "AC3:AC46" },
+    "7° ANO A TARDE":   { nome: "AG3:AG46", ra: "AH3:AH46" },
+    "7° ANO B TARDE":   { nome: "AL3:AL46", ra: "AM3:AM46" },
+    "7° ANO C TARDE":   { nome: "AQ3:AQ46", ra: "AR3:AR46" },
+    "7° ANO D TARDE":   { nome: "AV3:AV46", ra: "AW3:AW46" },
+    "7° ANO E TARDE":   { nome: "BA3:BA46", ra: "BB3:BB46" },
+    "7° ANO F TARDE":   { nome: "BF3:BF46", ra: "BG3:BG46" },
+    "8° ANO A TARDE":   { nome: "BK3:BK46", ra: "BL3:BL46" },
+    "8° ANO B TARDE":   { nome: "BP3:BP46", ra: "BQ3:BQ46" },
+    "8° ANO C TARDE":   { nome: "BU3:BU46", ra: "BV3:BV46" },
+    "8° ANO D TARDE":   { nome: "BZ3:BZ46", ra: "CA3:CA46" },
+    "8° ANO E TARDE":   { nome: "CE3:CE46", ra: "CF3:CF46" },
+    "9° ANO A TARDE":   { nome: "CJ3:CJ46", ra: "CK3:CK46" },
+    "9° ANO B TARDE":   { nome: "CO3:CO46", ra: "CP3:CP46" },
+    "9° ANO C TARDE":   { nome: "CT3:CT46", ra: "CU3:CU46" },
+    "9° ANO D TARDE":   { nome: "CY3:CY46", ra: "CZ3:CZ46" },
+    "1ª SERIE A MANHA": { nome: "DD3:DD46", ra: "DE3:DE46" },
+    "1ª SERIE B MANHA": { nome: "DI3:DI46", ra: "DJ3:DJ46" },
+    "1ª SERIE C MANHA": { nome: "DN3:DN46", ra: "DO3:DO46" },
+    "1ª SERIE D MANHA": { nome: "DS3:DS46", ra: "DT3:DT46" },
+    "1ª SERIE E MANHA": { nome: "DX3:DX46", ra: "DY3:DY46" },
+    "1ª SERIE F MANHA": { nome: "EC3:EC46", ra: "ED3:ED46" },
+    "1ª SERIE G TARDE": { nome: "EH3:EH46", ra: "EI3:EI46" },
+    "1ª SERIE H NOITE": { nome: "EM3:EM46", ra: "EN3:EN46" },
+    "1ª SERIE I NOITE": { nome: "ER3:ER46", ra: "ES3:ES46" },
+    "2ª SERIE A MANHA": { nome: "EW3:EW46", ra: "EX3:EX46" },
+    "2ª SERIE B MANHA": { nome: "FB3:FB46", ra: "FC3:FC46" },
+    "2ª SERIE C MANHA": { nome: "FG3:FG46", ra: "FH3:FH46" },
+    "2ª SERIE D MANHA": { nome: "FL3:FL46", ra: "FM3:FM46" },
+    "2ª SERIE E MANHA": { nome: "FQ3:FQ46", ra: "FR3:FR46" },
+    "2ª SERIE F NOITE": { nome: "FV3:FV46", ra: "FW3:FW46" },
+    "2ª SERIE G NOITE": { nome: "GA3:GA46", ra: "GB3:GB46" },
+    "2ª SERIE H NOITE": { nome: "GK3:GK46", ra: "GL3:GL46" },
+    "3ª SERIE A MANHA": { nome: "GP3:GP46", ra: "GQ3:GQ46" },
+    "3ª SERIE B MANHA": { nome: "GU3:GU46", ra: "GV3:GV46" },
+    "3ª SERIE C MANHA": { nome: "GZ3:GZ46", ra: "HA3:HA46" },
+    "3ª SERIE D NOITE": { nome: "HE3:HE46", ra: "HF3:HF46" },
+    "3ª SERIE E NOITE": { nome: "HJ3:HJ46", ra: "HK3:HK46" },
+    "3ª SERIE F NOITE": { nome: "HO3:HO46", ra: "HP3:HP46" },
+    "3ª SERIE G NOITE": { nome: "HT3:HT46", ra: "HU3:HU46" }
+  };
+
+  // Export para testes
+  window.app = {
+    carregarTurmas,
+    carregarAlunosPorTurmaGestao,
+    preencherRAGestao,
+    cadastrarOcorrenciaGestao,
+    carregarProfessoresETurmas,
+    onTurmaChange,
+    carregarAlunosPorTurma,
+    openStudentsModal,
+    closeStudentsModal,
+    confirmStudents,
+    registrarOcorrenciaProfessor,
+    carregarHistoricoGestao,
+    carregarHistoricoProfessor,
+    deleteOccurrence,
+    generatePdfFromBackend,
+    generatePDFLocal
+  };
+</script>
+
+</body>
+</html>
+
